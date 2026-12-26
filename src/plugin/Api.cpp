@@ -104,7 +104,7 @@ bool Facade::WriteReport()
         return false;
     }
 
-    file << "Where Is This From? (ModOrigins) " << MODORIGINS_VERSION << "\n\n";
+    file << "Where Is This From (ModOrigins) " << MODORIGINS_VERSION << "\n\n";
     for (const auto& message : runtime.Messages())
     {
         file << message << '\n';

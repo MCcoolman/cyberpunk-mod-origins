@@ -49,13 +49,21 @@ jobs:
       - run: ./tests/smoke.ps1 -Package package -Mock build/mock/RED4ext.dll
         shell: powershell
         timeout-minutes: 2
+      # Every download gets its own name, so that builds can't be mixed up
+      - name: Read the version
+        id: version
+        shell: pwsh
+        run: |
+          $version = [regex]::Match((Get-Content CMakeLists.txt -Raw), 'project\(ModOrigins VERSION ([\d.]+)').Groups[1].Value
+          if (-not $version) { throw 'No version found' }
+          "name=WhereIsThisFrom_$($version)_build${{ github.run_number }}" >> $env:GITHUB_OUTPUT
       # The downloaded zip can be installed with Vortex as it is.
       - uses: actions/upload-artifact@v7
         with:
-          name: ModOrigins
+          name: ${{ steps.version.outputs.name }}
           path: package
           if-no-files-found: error
       - uses: actions/upload-artifact@v7
         with:
-          name: ModOrigins-symbols
+          name: ${{ steps.version.outputs.name }}_symbols
           path: build/src/plugin/Release/ModOrigins.pdb

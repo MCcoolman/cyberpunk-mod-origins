@@ -1,6 +1,8 @@
-# Where Is This From?
+# Where Is This From
 
 A Cyberpunk 2077 mod that shows which mod an item, vehicle, quest or place comes from.
+
+**Download:** [Nexus Mods](https://www.nexusmods.com/cyberpunk2077/mods/42387). This repository only holds the source code and test builds.
 
 In the code and on disk the mod is called `ModOrigins`.
 
@@ -14,8 +16,6 @@ Version 1.0 shows the origin of items and vehicles. Quests and places are planne
 - **Copies:** Some store mods sell copies of existing items. The tooltip then names the original and the mod that made the copy, for example "Base game, copy from IconicShops (Nexus 7215)".
 
 Texts are in English and German.
-
-**Download:** The mod will be released on Nexus Mods. This repository only holds the source code and the test builds.
 
 ## How it works
 

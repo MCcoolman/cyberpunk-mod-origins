@@ -10,6 +10,11 @@ foreach ($file in 'ModOrigins.dll', 'names.json', 'LICENSE', 'THIRD_PARTY_LICENS
     if (-not (Test-Path (Join-Path $dir $file))) { throw "Missing in package: $file" }
 }
 
+# The report and the log show this version
+$dllText = [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes((Join-Path $dir 'ModOrigins.dll')))
+$version = [regex]::Match((Get-Content (Join-Path $PSScriptRoot '../CMakeLists.txt') -Raw), 'project\(ModOrigins VERSION ([\d.]+)').Groups[1].Value
+if (-not $dllText.Contains($version)) { throw "The plugin doesn't contain version $version" }
+
 Add-Type @"
 using System;
 using System.Runtime.InteropServices;
