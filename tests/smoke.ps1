@@ -5,7 +5,8 @@ $ErrorActionPreference = 'Stop'
 $dir = Join-Path (Resolve-Path $Package) 'red4ext/plugins/ModOrigins'
 
 foreach ($file in 'ModOrigins.dll', 'names.json', 'LICENSE', 'THIRD_PARTY_LICENSES',
-                  'Scripts/Api.reds', 'Scripts/Module.reds', 'Scripts/Report.reds') {
+                  'Scripts/Api.reds', 'Scripts/Items.reds', 'Scripts/Module.reds', 'Scripts/Report.reds',
+                  'Scripts/Settings.reds', 'Scripts/Text.reds', 'Scripts/Vehicles.reds') {
     if (-not (Test-Path (Join-Path $dir $file))) { throw "Missing in package: $file" }
 }
 

@@ -2,7 +2,15 @@
 
 A Cyberpunk 2077 mod that shows which mod an item, vehicle, quest or place comes from.
 
-**Status: early development.** Version 0.1 only builds the index and writes a report. Nothing is shown in the game yet.
+**Status: early development.** Version 0.2 shows the origin of items and vehicles. Quests and places will follow.
+
+## What it shows
+
+- **Items:** The last line of the tooltip names the mod, in the inventory, at vendors and ripperdocs, when crafting and when looting.
+- **Vehicles:** The window for calling a vehicle names the mod of the selected vehicle.
+- **Changes:** If other mods change an item or vehicle, they are listed too. This also covers content of the base game.
+
+Texts are in English and German.
 
 **Download:** The mod will be released on Nexus Mods. This repository only holds the source code and the test builds.
 
@@ -37,6 +45,7 @@ let info = ModOrigins.Find(ItemID.GetTDBID(itemID));
 - Cyberpunk 2077 2.51
 - [RED4ext](https://www.nexusmods.com/cyberpunk2077/mods/2380)
 - [redscript](https://www.nexusmods.com/cyberpunk2077/mods/1511)
+- Optional: [Mod Settings](https://www.nexusmods.com/cyberpunk2077/mods/4885) to change the options in the game menu
 
 ## Mod names
 
