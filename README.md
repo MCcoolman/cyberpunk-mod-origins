@@ -19,7 +19,7 @@ Texts are in English and German.
 
 A RED4ext plugin builds an index in the background while the game starts:
 
-1. **File to mod:** `vortex.deployment.json` lists which mod every installed file belongs to. Without Vortex, folder names are used.
+1. **File to mod:** `vortex.deployment.json` lists which mod every installed file belongs to. With Mod Organizer 2, the mod folders and their `meta.ini` are used. For mods that were installed by hand, folder names are used, without a Nexus ID.
 2. **Record to file:** Tweak files (`r6/tweaks`) are read with the same rules as in TweakXL. This covers items and vehicles.
 3. **Script records:** Records that CET or redscript mods create are found by their full name in the scripts of mods that create records.
 

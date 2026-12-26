@@ -14,7 +14,7 @@ using ModIndex = std::uint32_t;
 
 struct Mod
 {
-    std::string source;       // Vortex staging folder name, or the folder/file name for manual installs
+    std::string source;       // Vortex staging folder name, MO2 mod folder, or the folder/file name for manual installs
     std::string name;         // What the player gets to see
     std::uint32_t nexusId{0}; // 0 = unknown
 };
@@ -44,15 +44,19 @@ public:
     /// that no mod manager knows about. Both paths are relative to the game folder and use '/'.
     ModIndex Resolve(std::string_view relativePath, std::string_view root);
 
+    /// Mod that is stored in a mod folder of Mod Organizer 2. Empty if the folder isn't one.
+    std::optional<ModIndex> ResolveModOrganizerFolder(std::filesystem::path folder);
+
     const Mod& Get(ModIndex index) const { return m_mods[index]; }
     std::size_t Count() const { return m_mods.size(); }
 
 private:
-    ModIndex Add(std::string source, bool isVortex);
+    ModIndex Add(std::string source, ParsedSource parsed);
 
     std::vector<Mod> m_mods;
     std::unordered_map<std::string, ModIndex> m_bySource;
     std::unordered_map<std::string, ModIndex> m_byFile; // lower case, '/'
+    std::unordered_map<std::string, std::optional<ModIndex>> m_byFolder;
     std::unordered_map<std::uint32_t, std::string> m_names;
 };
 }

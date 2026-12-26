@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.24)
 
-project(ModOrigins VERSION 0.3.0 LANGUAGES CXX)
+project(ModOrigins VERSION 0.4.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -61,6 +61,13 @@ if(WIN32)
   add_subdirectory(src/plugin)
 
   if(MODORIGINS_TESTS)
+    # Runs the index in the virtual file system of Mod Organizer 2. Needs usvfs_x64.dll, see build.yml.
+    add_executable(mod-origins-mo2 tests/mo2.cpp)
+    target_link_libraries(mod-origins-mo2 PRIVATE ModOriginsCore)
+    if(MINGW)
+      target_link_options(mod-origins-mo2 PRIVATE -municode)
+    endif()
+
     add_library(mock-red4ext SHARED tests/mock_red4ext.cpp)
     set_target_properties(mock-red4ext PROPERTIES PREFIX "" OUTPUT_NAME RED4ext RUNTIME_OUTPUT_DIRECTORY $<1:${CMAKE_BINARY_DIR}/mock>)
     target_compile_definitions(mock-red4ext PRIVATE _CRT_SECURE_NO_WARNINGS)

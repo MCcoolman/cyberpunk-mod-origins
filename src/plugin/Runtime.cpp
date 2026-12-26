@@ -1,4 +1,5 @@
 #include "Runtime.hpp"
+#include "VirtualFiles.hpp"
 
 #include <windows.h>
 
@@ -59,6 +60,10 @@ void Runtime::Build()
         Options options;
         options.gameDir = ModulePath(nullptr).parent_path().parent_path().parent_path();
         options.nameFiles = {m_pluginDir / L"names.json", m_pluginDir / L"names.user.json"};
+        if (IsModOrganizerActive())
+        {
+            options.realPath = RealPath;
+        }
 
         m_valid = m_index->Build(options, [this](const std::string& line) { m_messages.push_back(line); });
     }

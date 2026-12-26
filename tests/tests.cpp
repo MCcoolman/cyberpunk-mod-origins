@@ -2,9 +2,11 @@
 #include "../src/core/OriginIndex.hpp"
 #include "../src/core/ScriptScanner.hpp"
 #include "../src/core/TweakScanner.hpp"
+#include "fixture.hpp"
 
 #include <cstdio>
 #include <fstream>
+#include <map>
 #include <string>
 
 using namespace ModOrigins;
@@ -31,12 +33,6 @@ void Source(const char* source, const char* name, unsigned id)
         std::printf("FAILED %s -> '%s' %u\n", source, parsed.name.c_str(), parsed.nexusId);
         ++g_failed;
     }
-}
-
-void Write(const std::filesystem::path& path, const std::string& text)
-{
-    std::filesystem::create_directories(path.parent_path());
-    std::ofstream(path, std::ios::binary) << text;
 }
 
 void TestSources()
@@ -135,22 +131,8 @@ void TestIndex()
     const auto dir = std::filesystem::temp_directory_path() / "mod-origins-test";
     std::filesystem::remove_all(dir);
 
-    // A tiny tweakdb.bin
-    {
-        std::string data(32, '\0');
-        const std::uint32_t header[8] = {0x0BB1DB47, 8, 4, 0, 32, 32, 32 + 4 + 48, 0};
-        data.assign(reinterpret_cast<const char*>(header), sizeof(header));
-        const std::uint32_t count = 4;
-        data.append(reinterpret_cast<const char*>(&count), 4);
-        for (const auto* name : {"Items.Vanilla", "Items.VanillaTwo", "Items.VanillaTwo_inline1", "Items.VanillaThree"})
-        {
-            const auto id = MakeRecordId(name) | (0xABCDEFull << 40); // the offset bytes must be ignored
-            const std::uint32_t type = 1;
-            data.append(reinterpret_cast<const char*>(&id), 8);
-            data.append(reinterpret_cast<const char*>(&type), 4);
-        }
-        Write(dir / "r6/cache/tweakdb.bin", data);
-    }
+    WriteTweakDB(dir / "r6/cache/tweakdb.bin",
+                 {"Items.Vanilla", "Items.VanillaTwo", "Items.VanillaTwo_inline1", "Items.VanillaThree"});
 
     Write(dir / "vortex.deployment.json",
           R"({"files":[
@@ -180,7 +162,7 @@ void TestIndex()
     Write(dir / "names.json", R"({"2222": "Real Name"})");
 
     OriginIndex index;
-    CHECK(index.Build({dir, {dir / "names.json"}}, [](const std::string& line) { std::printf("  %s\n", line.c_str()); }));
+    CHECK(index.Build({dir, {dir / "names.json"}, {}}, [](const std::string& line) { std::printf("  %s\n", line.c_str()); }));
 
     const auto a = index.Find("Items.LongNameFromA");
     CHECK(a.origin == Origin::Certain && a.mod && a.mod->name == "Mod A" && a.mod->nexusId == 1111);
@@ -226,6 +208,47 @@ void TestIndex()
 
     std::filesystem::remove_all(dir);
 }
+
+/// The virtual file system itself is tested in mo2.cpp. This covers what we make of the real paths.
+void TestModOrganizer()
+{
+    const auto dir = std::filesystem::temp_directory_path() / "mod-origins-mo2";
+    std::filesystem::remove_all(dir);
+    const auto game = dir / "game";
+    WriteTweakDB(game / "r6/cache/tweakdb.bin", {"Items.Vanilla"});
+    WriteModOrganizerMods(dir / "mods");
+
+    // The game sees all files in its own folder
+    std::map<std::filesystem::path, std::filesystem::path> real;
+    for (const auto& mod : std::filesystem::directory_iterator(dir / "mods"))
+    {
+        const auto root = std::filesystem::exists(mod.path() / "Root") ? mod.path() / "Root" : mod.path();
+        for (const auto& file : std::filesystem::recursive_directory_iterator(root))
+        {
+            if (file.is_regular_file() && file.path().filename() != "meta.ini")
+            {
+                const auto target = game / file.path().lexically_relative(root);
+                std::filesystem::create_directories(target.parent_path());
+                std::filesystem::copy_file(file.path(), target);
+                real[target.lexically_normal()] = file.path();
+            }
+        }
+    }
+    Write(game / "r6/tweaks/Manual/m.yaml", "Items.Manual:\n  $base: Items.Vanilla\n  icon: x\n");
+
+    OriginIndex index;
+    const auto realPath = [&](const std::filesystem::path& file) {
+        const auto it = real.find(file.lexically_normal());
+        return it == real.end() ? file : it->second;
+    };
+    CHECK(index.Build({game, {}, realPath}, [](const std::string&) {}));
+    for (const auto& error : CheckModOrganizerMods(index))
+    {
+        std::printf("FAILED %s\n", error.c_str());
+        ++g_failed;
+    }
+    std::filesystem::remove_all(dir);
+}
 }
 
 int main()
@@ -235,6 +258,7 @@ int main()
     TestRedTweak();
     TestScripts();
     TestIndex();
+    TestModOrganizer();
     std::printf(g_failed ? "%d checks failed\n" : "All checks passed\n", g_failed);
     return g_failed ? 1 : 0;
 }

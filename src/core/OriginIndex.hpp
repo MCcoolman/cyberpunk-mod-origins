@@ -37,12 +37,16 @@ struct Options
 {
     std::filesystem::path gameDir;
     std::vector<std::filesystem::path> nameFiles;
+
+    /// Set for Mod Organizer 2: returns where a file is really stored, see VirtualFiles.hpp
+    std::function<std::filesystem::path(const std::filesystem::path&)> realPath;
 };
 
 struct Statistics
 {
     std::size_t vanillaRecords{0};
     std::size_t deployedFiles{0};
+    std::size_t modOrganizerFiles{0};
     std::size_t mods{0};
     std::size_t tweakFiles{0};
     std::size_t brokenTweakFiles{0};
@@ -77,6 +81,7 @@ private:
 
     void ScanTweaks(const std::filesystem::path& gameDir, const Log& log);
     void ScanScripts(const std::filesystem::path& gameDir);
+    ModIndex ResolveMod(const std::filesystem::path& file, std::string_view relativePath, std::string_view root);
     bool Exists(RecordId id) const;
     void AddChange(RecordId id, ModIndex mod);
     void AddChange(std::string_view record, ModIndex mod);
@@ -85,6 +90,8 @@ private:
     Result Make(Origin origin, ModIndex mod, RecordId id) const;
     Result MakeCreated(RecordId id, ModIndex mod) const;
 
+    std::function<std::filesystem::path(const std::filesystem::path&)> m_realPath;
+    std::string m_realGameDir; // lower case
     ModRegistry m_mods;
     VanillaDatabase m_vanilla;
     std::unordered_map<RecordId, ModIndex> m_created;

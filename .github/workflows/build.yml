@@ -27,6 +27,20 @@ jobs:
       - run: cmake -S . -B build -A x64
       - run: cmake --build build --config Release --parallel
       - run: ctest --test-dir build -C Release --output-on-failure
+      # The real virtual file system of Mod Organizer 2, only used for this test
+      - name: Test with Mod Organizer 2's file system
+        shell: pwsh
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.5.7.2 --repo ModOrganizer2/usvfs --dir usvfs
+          Get-ChildItem usvfs | Get-FileHash | Format-Table Hash, Path -Wrap
+          Get-ChildItem usvfs -File | ForEach-Object { 7z x $_.FullName "-ousvfs/$($_.BaseName)" -y | Out-Null }
+          $dll = Get-ChildItem usvfs -Recurse -Filter usvfs_x64.dll | Select-Object -First 1
+          Write-Host "Using $($dll.FullName)"
+          & build/Release/mod-origins-mo2.exe $dll.FullName
+          exit $LASTEXITCODE
       - run: cmake --install build --config Release --component mod --prefix package
       - run: ./tests/smoke.ps1 -Package package -Mock build/mock/RED4ext.dll
         shell: pwsh

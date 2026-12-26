@@ -1,6 +1,7 @@
 // Runs the index against a real game folder and an optional record dump (type, hash, length, name).
 //   mod-origins-scan <game folder> [names.json] [dump.txt] [unknown.txt]
 #include "../src/core/OriginIndex.hpp"
+#include "../src/core/VirtualFiles.hpp"
 
 #include <array>
 #include <cstdio>
@@ -19,7 +20,11 @@ int main(int argc, char** argv)
     }
 
     OriginIndex index;
-    Options options{argv[1], {}};
+    Options options{argv[1], {}, {}};
+    if (IsModOrganizerActive())
+    {
+        options.realPath = RealPath;
+    }
     if (argc > 2)
     {
         options.nameFiles.emplace_back(argv[2]);

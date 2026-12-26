@@ -120,6 +120,7 @@ bool Facade::WriteReport()
     const auto& stats = index->Stats();
     file << "Vanilla records:      " << stats.vanillaRecords << '\n'
          << "Files in Vortex list: " << stats.deployedFiles << '\n'
+         << "Files from MO2:       " << stats.modOrganizerFiles << '\n'
          << "Mods:                 " << stats.mods << '\n'
          << "Tweak files:          " << stats.tweakFiles << " (" << stats.brokenTweakFiles << " skipped)\n"
          << "Records from tweaks:  " << stats.recordsFromTweaks << " (" << stats.recordsWithSeveralMods

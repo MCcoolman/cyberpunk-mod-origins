@@ -41,6 +41,23 @@ bool IsNumber(std::string_view text)
     return !text.empty() && std::ranges::all_of(text, [](char c) { return c >= '0' && c <= '9'; });
 }
 
+/// Removes a relative path from the end of a path. Empty if the path doesn't end with it.
+std::filesystem::path StripSuffix(const std::filesystem::path& path, std::string_view relative)
+{
+    auto folder = path;
+    auto rest = FromUtf8(relative);
+    while (!rest.empty())
+    {
+        if (ToLowerAscii(ToUtf8(folder.filename())) != ToLowerAscii(ToUtf8(rest.filename())))
+        {
+            return {};
+        }
+        folder = folder.parent_path();
+        rest = rest.parent_path();
+    }
+    return folder;
+}
+
 /// Name of the record an inline record belongs to, or empty if `name` isn't one.
 ///   Items.X.itemPartPreset$BDA70DA2  (TweakXL)     -> Items.X
 ///   Items.X_inline3                  (game, tools) -> Items.X
@@ -85,7 +102,15 @@ bool OriginIndex::Build(const Options& options, const Log& log)
     }
 
     m_stats.deployedFiles = m_mods.LoadVortexManifests(options.gameDir);
-    if (m_stats.deployedFiles == 0)
+    m_realPath = options.realPath;
+    if (m_realPath)
+    {
+        // The tweakdb always belongs to the game
+        constexpr std::string_view Database = "r6/cache/tweakdb.bin";
+        m_realGameDir = ToLowerAscii(ToUtf8(StripSuffix(m_realPath(options.gameDir / FromUtf8(Database)), Database)));
+        log("Running in Mod Organizer 2");
+    }
+    else if (m_stats.deployedFiles == 0)
     {
         log("No Vortex deployment found, using folder names as mod names");
     }
@@ -111,7 +136,7 @@ void OriginIndex::ScanTweaks(const std::filesystem::path& gameDir, const Log& lo
 
     for (const auto& file : ListTweakFiles(gameDir))
     {
-        const auto mod = m_mods.Resolve(file.relativePath, "r6/tweaks");
+        const auto mod = ResolveMod(file.path, file.relativePath, "r6/tweaks");
         std::string error;
         entries.clear();
         ++m_stats.tweakFiles;
@@ -219,7 +244,7 @@ void OriginIndex::ScanScripts(const std::filesystem::path& gameDir)
             }
 
             const auto relative = std::string(root.path) + "/" + ToUtf8(it->path().lexically_relative(dir));
-            const auto mod = m_mods.Resolve(relative, root.path);
+            const auto mod = ResolveMod(it->path(), relative, root.path);
             files.push_back({it->path(), mod, root.isLua});
             ++m_stats.scriptFiles;
 
@@ -271,6 +296,23 @@ void OriginIndex::ScanScripts(const std::filesystem::path& gameDir)
 
     m_stats.scriptMods = creators.size();
     m_stats.changedByScripts = changed.size();
+}
+
+ModIndex OriginIndex::ResolveMod(const std::filesystem::path& file, std::string_view relativePath, std::string_view root)
+{
+    if (m_realPath)
+    {
+        const auto folder = StripSuffix(m_realPath(file), relativePath);
+        if (!folder.empty() && ToLowerAscii(ToUtf8(folder)) != m_realGameDir)
+        {
+            if (const auto mod = m_mods.ResolveModOrganizerFolder(folder))
+            {
+                ++m_stats.modOrganizerFiles;
+                return *mod;
+            }
+        }
+    }
+    return m_mods.Resolve(relativePath, root);
 }
 
 bool OriginIndex::Exists(RecordId id) const

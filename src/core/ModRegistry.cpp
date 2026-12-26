@@ -74,6 +74,32 @@ bool IsGenericName(const std::string& name)
     return std::regex_match(name, s_generic);
 }
 
+/// Value of a key in an .ini file as written by Qt. Empty if it's missing.
+std::string_view IniValue(std::string_view text, std::string_view section, std::string_view key)
+{
+    std::string_view current;
+    while (!text.empty())
+    {
+        const auto end = std::min(text.find('\n'), text.size());
+        auto line = text.substr(0, end);
+        text.remove_prefix(std::min(end + 1, text.size()));
+        while (!line.empty() && (line.back() == '\r' || line.back() == ' '))
+        {
+            line.remove_suffix(1);
+        }
+
+        if (line.starts_with('[') && line.ends_with(']'))
+        {
+            current = line.substr(1, line.size() - 2);
+        }
+        else if (current == section && line.starts_with(key) && line.substr(key.size()).starts_with('='))
+        {
+            return line.substr(key.size() + 1);
+        }
+    }
+    return {};
+}
+
 ParsedSource MakeSource(const std::string& rawName, std::uint32_t id)
 {
     auto name = CleanName(rawName);
@@ -146,7 +172,7 @@ std::size_t ModRegistry::LoadVortexManifests(const std::filesystem::path& gameDi
             }
 
             std::ranges::replace(path, '\\', '/');
-            m_byFile[std::move(path)] = Add(std::move(source), true);
+            m_byFile[std::move(path)] = Add(source, ParseVortexSource(source));
             ++files;
         }
     }
@@ -209,15 +235,44 @@ ModIndex ModRegistry::Resolve(std::string_view relativePath, std::string_view ro
         name = name.substr(0, name.rfind('.'));
     }
 
-    return Add(std::string(name), false);
+    return Add(std::string(name), {std::string(name), 0});
 }
 
-ModIndex ModRegistry::Add(std::string source, bool isVortex)
+std::optional<ModIndex> ModRegistry::ResolveModOrganizerFolder(std::filesystem::path folder)
+{
+    const auto [cached, isNew] = m_byFolder.try_emplace(ToUtf8(folder));
+    if (!isNew)
+    {
+        return cached->second;
+    }
+
+    auto meta = ReadTextFile(folder / "meta.ini");
+    if (!meta && ToLowerAscii(ToUtf8(folder.filename())) == "root") // <mod>/Root/..., used by the Root Builder plugin
+    {
+        folder = folder.parent_path();
+        meta = ReadTextFile(folder / "meta.ini");
+    }
+    if (!meta) // for example the "overwrite" folder
+    {
+        return std::nullopt;
+    }
+
+    auto id = ToId(IniValue(*meta, "General", "modid"));
+    if (const auto repository = IniValue(*meta, "General", "repository"); !repository.empty() && repository != "Nexus")
+    {
+        id = 0;
+    }
+
+    const auto name = ToUtf8(folder.filename());
+    cached->second = Add("mo2:" + ToUtf8(folder), MakeSource(name, id));
+    return cached->second;
+}
+
+ModIndex ModRegistry::Add(std::string source, ParsedSource parsed)
 {
     const auto [it, isNew] = m_bySource.try_emplace(source, static_cast<ModIndex>(m_mods.size()));
     if (isNew)
     {
-        auto parsed = isVortex ? ParseVortexSource(source) : ParsedSource{source, 0};
         if (const auto name = m_names.find(parsed.nexusId); name != m_names.end())
         {
             parsed.name = name->second;
