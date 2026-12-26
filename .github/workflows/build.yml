@@ -21,6 +21,7 @@ jobs:
   plugin:
     name: Plugin (Windows)
     runs-on: windows-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - run: cmake -S . -B build -A x64

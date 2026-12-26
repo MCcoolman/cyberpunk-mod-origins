@@ -37,10 +37,10 @@ $supports = [Runtime.InteropServices.Marshal]::GetDelegateForFunctionPointer(
 $query = [Runtime.InteropServices.Marshal]::GetDelegateForFunctionPointer(
     [Native]::GetProcAddress($module, 'Query'), [Type][Native+QueryFn])
 
-# PluginInfo starts with two string pointers: name and author
+# PluginInfo: SDK version (16 bytes), name, author, ...
 $info = [Runtime.InteropServices.Marshal]::AllocHGlobal(256)
 $query.Invoke($info)
-$pluginName = [Runtime.InteropServices.Marshal]::PtrToStringUni([Runtime.InteropServices.Marshal]::ReadIntPtr($info, 0))
+$pluginName = [Runtime.InteropServices.Marshal]::PtrToStringUni([Runtime.InteropServices.Marshal]::ReadIntPtr($info, 16))
 if ($pluginName -ne 'ModOrigins') { throw "Unexpected plugin name: $pluginName" }
 
 "Loaded $pluginName, API version $($supports.Invoke()), $((Get-Item $dll).Length) bytes, SHA256 $((Get-FileHash $dll).Hash)"
