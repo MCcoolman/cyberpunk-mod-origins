@@ -44,8 +44,11 @@ std::string CleanName(std::string_view raw)
         regex(R"(\.(zip|7z|rar)$)", Flags),
         regex(R"([ _-]*[\(\[][^\(\)\[\]]*\d\.\d[^\(\)\[\]]*[\)\]]$)", Flags),           // "(for 2.51)"
         regex(R"([ _-]+\(?fomod\)?$)", Flags),
+        regex(R"(^\d{1,2}\. +)", Flags),                                                    // "2. Name"
+        regex(R"(^\d\.\d+ only[ _]-[ _])", Flags),                                          // "2.51 ONLY - Name"
         regex(R"([ _-]+(v|ver|version)?[ ._-]?\d+(\.\d+)+[a-z]?$)", Flags),                // "v1.2.3"
-        regex(R"([ _]-[ _]main files?$)", Flags),
+        regex(R"([ _]-[ _]main( files?)?([ _]-[ _](aio|all in one))?$)", Flags),
+        regex(R"([ _]main (mod|files?)$)", Flags),
         regex(R"(^main files?[ _]-[ _])", Flags),
     };
 

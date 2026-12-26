@@ -69,6 +69,15 @@ bool IsIdentifier(char c)
 }
 }
 
+bool IsMinorProperty(std::string_view property)
+{
+    constexpr std::string_view Minor[] = {
+        "buyPrice",      "canDrop",       "nextUpgradeItem",      "quality",            "scaleToPlayer", "scaleToPlayerInStash",
+        "sellPrice",     "sideUpgradeItem", "statModifierGroups", "statModifiers",      "tags",
+    };
+    return std::ranges::find(Minor, property) != std::end(Minor);
+}
+
 std::vector<TweakFile> ListTweakFiles(const std::filesystem::path& gameDir)
 {
     const auto root = gameDir / "r6" / "tweaks";
@@ -157,17 +166,24 @@ bool ReadYamlTweak(const std::string& text, std::vector<TweakEntry>& entries, st
 
             if (!node.IsMap())
             {
-                entries.push_back({key, {}, false, false});
+                entries.push_back({key, {}, false, false, IsMinorProperty(std::string_view(key).substr(key.rfind('.') + 1))});
                 continue;
             }
 
             const auto base = ScalarOf(node["$base"]);
             const auto hasType = node["$type"].IsDefined();
             const auto instances = node["$instances"];
+            const auto isMinor = std::all_of(node.begin(), node.end(), [](const auto& property) {
+                const auto name = ScalarOf(property.first);
+                return name.starts_with('$') || IsMinorProperty(name);
+            });
+            const auto isEmpty = std::all_of(node.begin(), node.end(), [](const auto& property) {
+                return ScalarOf(property.first).starts_with('$');
+            });
 
             if (!instances.IsDefined() || !instances.IsSequence())
             {
-                entries.push_back({key, base, hasType, true});
+                entries.push_back({key, base, hasType, true, isMinor, isEmpty});
                 continue;
             }
 
@@ -184,7 +200,7 @@ bool ReadYamlTweak(const std::string& text, std::vector<TweakEntry>& entries, st
                         }
                     }
                 }
-                entries.push_back({Expand(key, attributes), Expand(base, attributes), hasType, true});
+                entries.push_back({Expand(key, attributes), Expand(base, attributes), hasType, true, isMinor, isEmpty});
             }
         }
         return true;

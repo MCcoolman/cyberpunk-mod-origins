@@ -18,25 +18,31 @@ public abstract class ModOriginText {
   }
 
   private final static func Origin(info: ModOriginInfo, settings: ref<ModOriginsSettings>, german: Bool) -> String {
+    let isCopy: Bool = NotEquals(info.copiedBy, "");
+    // Copies are always labeled, because they disappear together with the mod
+    let copy: String = isCopy
+      ? (german ? ", Kopie aus " : ", copy from ") + ModOriginText.ModName(info.copiedBy, info.copiedById, settings)
+      : "";
+
     switch info.status {
       case ModOriginStatus.Vanilla:
-        return settings.showVanilla ? (german ? "Basisspiel" : "Base game") : "";
+        return (isCopy || settings.showVanilla) ? ((german ? "Basisspiel" : "Base game") + copy) : "";
       case ModOriginStatus.Certain:
-        return "Mod: " + ModOriginText.ModName(info, settings);
+        return "Mod: " + ModOriginText.ModName(info.modName, info.nexusId, settings) + copy;
       case ModOriginStatus.Probable:
-        return (german ? "Mod: vermutlich " : "Mod: probably ") + ModOriginText.ModName(info, settings);
+        return (german ? "Mod: vermutlich " : "Mod: probably ") + ModOriginText.ModName(info.modName, info.nexusId, settings);
       default:
         return german ? "Mod: nicht erkannt" : "Mod: not identified";
     }
   }
 
-  private final static func ModName(info: ModOriginInfo, settings: ref<ModOriginsSettings>) -> String {
-    let id: String = ToString(info.nexusId);
+  private final static func ModName(name: String, nexusId: Uint32, settings: ref<ModOriginsSettings>) -> String {
+    let id: String = ToString(nexusId);
     // Mods without a usable name are already called "Nexus mod <ID>"
-    if !settings.showNexusId || info.nexusId == 0u || StrContains(info.modName, id) {
-      return info.modName;
+    if !settings.showNexusId || nexusId == 0u || StrContains(name, id) {
+      return name;
     }
-    return info.modName + " (Nexus " + id + ")";
+    return name + " (Nexus " + id + ")";
   }
 
   private final static func Changes(mods: array<String>, maxChanges: Int32, german: Bool) -> String {

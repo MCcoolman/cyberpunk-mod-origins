@@ -94,4 +94,52 @@ void ForEachNameLiteral(std::string_view source, bool isLua, const std::function
         }
     }
 }
+
+void ForEachChangedRecord(std::string_view source, bool isLua,
+                          const std::function<void(std::string_view, std::string_view)>& callback)
+{
+    constexpr std::string_view Space = " \t\r\n";
+    constexpr std::string_view Call = "SetFlat";
+
+    if (source.find(Call) == std::string_view::npos)
+    {
+        return;
+    }
+
+    ForEachNameLiteral(source, isLua, [&](std::string_view name) {
+        // Look at what comes before the opening quote
+        auto before = source.substr(0, static_cast<std::size_t>(name.data() - source.data()) - 1);
+        if (!isLua && before.ends_with('t'))
+        {
+            before.remove_suffix(1); // t"Items.X"
+        }
+        before = before.substr(0, before.find_last_not_of(Space) + 1);
+        if (!before.ends_with('('))
+        {
+            return;
+        }
+        before.remove_suffix(1);
+        before = before.substr(0, before.find_last_not_of(Space) + 1);
+
+        auto begin = before.size();
+        while (begin > 0 && IsNameChar(before[begin - 1]) && before[begin - 1] != '.' && before[begin - 1] != ' ')
+        {
+            --begin;
+        }
+        const auto call = before.substr(begin);
+        if (!call.starts_with(Call))
+        {
+            return;
+        }
+
+        if (call.starts_with("SetFlats"))
+        {
+            callback(name, {});
+        }
+        else if (const auto dot = name.rfind('.'); dot != std::string_view::npos)
+        {
+            callback(name.substr(0, dot), name.substr(dot + 1));
+        }
+    });
+}
 }

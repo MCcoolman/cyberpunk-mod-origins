@@ -52,6 +52,7 @@ Result Lookup(const OriginIndex& index, Red::TweakDBID id, std::string* nameOut 
 struct Counter
 {
     std::array<std::size_t, 4> byOrigin{};
+    std::size_t copies{0};
     std::size_t changed{0};
 };
 }
@@ -76,6 +77,11 @@ ModOriginInfo Facade::Find(Red::TweakDBID id)
     {
         info.modName = result.mod->name.c_str();
         info.nexusId = result.mod->nexusId;
+    }
+    if (result.copiedBy)
+    {
+        info.copiedBy = result.copiedBy->name.c_str();
+        info.copiedById = result.copiedBy->nexusId;
     }
     for (const auto* mod : result.changedBy)
     {
@@ -119,6 +125,7 @@ bool Facade::WriteReport()
          << "Records from tweaks:  " << stats.recordsFromTweaks << " (" << stats.recordsWithSeveralMods
          << " defined by several mods)\n"
          << "Script files:         " << stats.scriptFiles << " (" << stats.scriptMods << " mods create records)\n"
+         << "Changed by scripts:   " << stats.changedByScripts << " records\n"
          << "Build time:           " << static_cast<long long>(stats.milliseconds) << " ms, in the background\n\n";
 
     // Same record types as in the reference measurement
@@ -155,12 +162,12 @@ bool Facade::WriteReport()
 
             std::string name;
             const auto result = Lookup(*index, record->recordID, &name);
-            ++counter.byOrigin[static_cast<std::size_t>(result.origin)];
+            ++(result.copiedBy ? counter.copies : counter.byOrigin[static_cast<std::size_t>(result.origin)]);
             counter.changed += result.changedBy.empty() ? 0 : 1;
 
-            if (result.mod)
+            if (const auto* mod = result.copiedBy ? result.copiedBy : result.mod)
             {
-                ++mods[result.mod->name + " (" + std::to_string(result.mod->nexusId) + ")"];
+                ++mods[mod->name + " (" + std::to_string(mod->nexusId) + ")"];
             }
             else if (result.origin == Origin::Unknown)
             {
@@ -171,7 +178,7 @@ bool Facade::WriteReport()
 
     const auto print = [&](const char* title, const Counter& counter) {
         file << title << "vanilla " << counter.byOrigin[1] << ", certain " << counter.byOrigin[2] << ", probable "
-             << counter.byOrigin[3] << ", unknown " << counter.byOrigin[0] << ", changed by mods " << counter.changed
+             << counter.byOrigin[3] << ", copies " << counter.copies << ", unknown " << counter.byOrigin[0] << ", changed by mods " << counter.changed
              << '\n';
     };
     print("Items:    ", items);

@@ -13,6 +13,11 @@ public native struct ModOriginInfo {
   public native let modName: String;
   public native let nexusId: Uint32;
   public native let changedBy: array<String>;
+
+  // Set if this is only a copy of another item, for example from a store mod.
+  // The fields above then describe the original, and this is the mod that made the copy.
+  public native let copiedBy: String;
+  public native let copiedById: Uint32;
 }
 
 public abstract native class ModOrigins {

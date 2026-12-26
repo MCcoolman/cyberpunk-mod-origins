@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <functional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace ModOrigins
@@ -14,6 +15,8 @@ struct TweakEntry
     std::string base;        // $base, or the parent of a .tweak group
     bool hasType{false};     // $type is present
     bool isGroup{false};     // map node; anything else assigns a single property
+    bool isMinor{false};     // sets nothing that gives the record a look, name or function of its own
+    bool isEmpty{false};     // sets nothing at all
 };
 
 struct TweakFile
@@ -21,6 +24,9 @@ struct TweakFile
     std::filesystem::path path;
     std::string relativePath; // to the game folder, '/'
 };
+
+/// True for properties such as price or stats. A clone that only sets these is still the same item to the player.
+bool IsMinorProperty(std::string_view property);
 
 /// Lists tweak files in the order in which TweakXL reads them.
 std::vector<TweakFile> ListTweakFiles(const std::filesystem::path& gameDir);

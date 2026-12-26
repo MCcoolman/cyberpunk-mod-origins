@@ -55,6 +55,12 @@ void TestSources()
     Source("v0.1-9496-0-1-1700000000", "Nexus mod 9496", 9496);
     Source("MAIN FILE - OTK SOCKS-22058-3-1778185174", "OTK SOCKS", 22058);
     Source("Valentino Holsters - Main File-18100-1-0-1700000000", "Valentino Holsters", 18100);
+    Source("Accessory and Jewelry collection - Main File - AiO-24327-1-01-1757000000", "Accessory and Jewelry collection", 24327);
+    Source("Chain Jewelry - Main-15861-1-2-1757000000", "Chain Jewelry", 15861);
+    Source("Feather earrings main mod-11128-1-1757000000", "Feather earrings", 11128);
+    Source("2.51 ONLY - Enter Blackwall 35785 1.0 2026-10-25T17-28Z abc", "Enter Blackwall", 35785);
+    Source("2. R35 nomad 20237 1.0 2026-10-25T17-28Z abc", "R35 nomad", 20237);
+    Source("10 New Quickhacks 31125 1.0 2026-10-25T17-28Z abc", "10 New Quickhacks", 31125);
     Source("Dual Wielding Fix (2.5) 36738 1.0.2 2026-12-09T05-28Z NEnvE3d8K", "Dual Wielding Fix", 36738);
     Source("Core Rework-777-1-0-1700000000", "Core Rework", 777);
     Source("more body meshes", "more body meshes", 0);
@@ -110,6 +116,18 @@ void TestScripts()
     CHECK(found == "Items.One;Items.Four;");
     CHECK(CreatesRecords("TweakDB:CloneRecord ('a', 'b')"));
     CHECK(!CreatesRecords("-- uses CloneRecord somewhere"));
+
+    found.clear();
+    const auto collect = [&](std::string_view record, std::string_view property) {
+        found += std::string(record) + ">" + std::string(property) + ";";
+    };
+    ForEachChangedRecord("TweakDB:SetFlat('Items.A.price', 1) TweakDB:SetFlats( \"Items.Bcd\", {})\n"
+                         "-- TweakDB:SetFlat('Items.C.price', 1)\nTweakDB:GetFlat('Items.D.price') sell('Items.Efg')",
+                         true, collect);
+    CHECK(found == "Items.A>price;Items.Bcd>;");
+    found.clear();
+    ForEachChangedRecord("TweakDBManager.SetFlat(t\"Items.A.price\", 1); let x = t\"Items.B.price\";", false, collect);
+    CHECK(found == "Items.A>price;");
 }
 
 void TestIndex()
@@ -117,14 +135,14 @@ void TestIndex()
     const auto dir = std::filesystem::temp_directory_path() / "mod-origins-test";
     std::filesystem::remove_all(dir);
 
-    // A tiny tweakdb.bin with two records
+    // A tiny tweakdb.bin
     {
         std::string data(32, '\0');
-        const std::uint32_t header[8] = {0x0BB1DB47, 8, 4, 0, 32, 32, 32 + 4 + 24, 0};
+        const std::uint32_t header[8] = {0x0BB1DB47, 8, 4, 0, 32, 32, 32 + 4 + 48, 0};
         data.assign(reinterpret_cast<const char*>(header), sizeof(header));
-        const std::uint32_t count = 2;
+        const std::uint32_t count = 4;
         data.append(reinterpret_cast<const char*>(&count), 4);
-        for (const auto* name : {"Items.Vanilla", "Items.VanillaTwo"})
+        for (const auto* name : {"Items.Vanilla", "Items.VanillaTwo", "Items.VanillaTwo_inline1", "Items.VanillaThree"})
         {
             const auto id = MakeRecordId(name) | (0xABCDEFull << 40); // the offset bytes must be ignored
             const std::uint32_t type = 1;
@@ -141,11 +159,23 @@ void TestIndex()
             {"relPath":"bin\\x64\\plugins\\cyber_engine_tweaks\\mods\\c\\init.lua","source":"Mod C-3333-1-0-1700000000"},
             {"relPath":"bin\\x64\\plugins\\cyber_engine_tweaks\\mods\\shop\\init.lua","source":"Shop-4444-1-0-1700000000"}
           ]})");
-    Write(dir / "r6/tweaks/A/a.yaml", "Items.LongNameFromA:\n  $base: Items.Vanilla\nItems.VanillaTwo.price: 5\n");
-    Write(dir / "r6/tweaks/b.yaml", "Items.LongNameFromA:\n  $base: Items.Vanilla\nItems.Vanilla:\n  quality: Quality.Rare\n");
-    Write(dir / "r6/tweaks/Manual Mod/x.yaml", "Items.FromManual:\n  $base: Items.Vanilla\n");
+    Write(dir / "r6/tweaks/A/a.yaml", "Items.LongNameFromA:\n  $base: Items.Vanilla\n  displayName: A\nItems.VanillaTwo.price: 5\n");
+    Write(dir / "r6/tweaks/b.yaml", "Items.LongNameFromA:\n  $base: Items.Vanilla\n  price: 1\nItems.Vanilla:\n  quality: Quality.Rare\n");
+    Write(dir / "r6/tweaks/Manual Mod/x.yaml", "Items.FromManual:\n  $base: Items.Vanilla\n  icon: x\n");
+    Write(dir / "r6/tweaks/Store/s.yaml",
+          "Items.CopyOfVanilla:\n  $base: Items.VanillaThree\n  quality: Quality.Epic\n"
+          "Items.CopyOfCopy:\n  $base: Items.CopyOfVanilla\n"
+          "Items.CopyOfA:\n  $base: Items.LongNameFromA\n"
+          "Items.CopyRenamed:\n  $base: Items.VanillaThree\n"
+          "Items.OwnItem:\n  $base: Items.VanillaThree\n  displayName: Own\n"
+          "Items.OwnItemTwo:\n  $base: Items.OwnItem\n"
+          "Items.Placeholder:\n  $base: Items.VanillaThree\n"
+          "Items.PlaceholderCopy:\n  $base: Items.Placeholder\n"
+          "Items.LongNameFromA:\n  $base: Items.VanillaThree\n");
+    Write(dir / "r6/tweaks/Weapons/w.yaml", "Items.Placeholder:\n  $base: Items.VanillaThree\n  displayName: Real\n");
     Write(dir / "bin/x64/plugins/cyber_engine_tweaks/mods/c/init.lua",
-          "TweakDB:CloneRecord(id .. '', 'Items.Vanilla') local names = {'Items.ScriptItemC'}");
+          "TweakDB:CloneRecord(id .. '', 'Items.Vanilla') local names = {'Items.ScriptItemC'} "
+          "TweakDB:SetFlat('Items.VanillaTwo_inline1.value', 1) TweakDB:SetFlat('Items.CopyRenamed.displayName', 1)");
     Write(dir / "bin/x64/plugins/cyber_engine_tweaks/mods/shop/init.lua", "sell('Items.ScriptItemC', 'Items.ShopOnlyItem')");
     Write(dir / "names.json", R"({"2222": "Real Name"})");
 
@@ -158,10 +188,31 @@ void TestIndex()
 
     const auto vanilla = index.Find(MakeRecordId("Items.Vanilla"));
     CHECK(vanilla.origin == Origin::Vanilla && !vanilla.mod && vanilla.changedBy.size() == 1);
-    CHECK(index.Find("Items.VanillaTwo").changedBy.size() == 1);
+    CHECK(index.Find("Items.VanillaTwo").changedBy.size() == 2);
 
     const auto manual = index.Find("Items.FromManual");
     CHECK(manual.mod && manual.mod->name == "Manual Mod" && manual.mod->nexusId == 0);
+
+    // Changed in a tweak, and in the inline record by a script
+    CHECK(index.Find("Items.VanillaTwo").changedBy[1]->name == "Mod C");
+
+    // Copies name the original
+    for (const auto* name : {"Items.CopyOfVanilla", "Items.CopyOfCopy"})
+    {
+        const auto copy = index.Find(name);
+        CHECK(copy.origin == Origin::Vanilla && !copy.mod && copy.copiedBy && copy.copiedBy->name == "Store");
+    }
+    const auto copyOfA = index.Find("Items.CopyOfA");
+    CHECK(copyOfA.origin == Origin::Certain && copyOfA.mod && copyOfA.mod->name == "Mod A" && copyOfA.copiedBy);
+    for (const auto* name : {"Items.OwnItem", "Items.OwnItemTwo", "Items.CopyRenamed", "Items.LongNameFromA"})
+    {
+        CHECK(index.Find(name).origin == Origin::Certain && !index.Find(name).copiedBy);
+    }
+    const auto placeholder = index.Find("Items.Placeholder");
+    CHECK(placeholder.mod && placeholder.mod->name == "Weapons" && !placeholder.copiedBy && placeholder.changedBy.empty());
+    const auto placeholderCopy = index.Find("Items.PlaceholderCopy");
+    CHECK(placeholderCopy.mod && placeholderCopy.mod->name == "Weapons" && placeholderCopy.copiedBy);
+    CHECK(index.Stats().copies == 4);
 
     const auto script = index.Find("Items.ScriptItemC");
     CHECK(script.origin == Origin::Probable && script.mod && script.mod->name == "Mod C");

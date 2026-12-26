@@ -22,6 +22,8 @@ struct ModOriginInfo
     Red::CString modName;
     uint32_t nexusId{0};
     Red::DynArray<Red::CString> changedBy;
+    Red::CString copiedBy;
+    uint32_t copiedById{0};
 };
 
 struct Facade : Red::IScriptable
@@ -42,6 +44,8 @@ RTTI_DEFINE_CLASS(ModOrigins::Api::ModOriginInfo, "ModOriginInfo", {
     RTTI_PROPERTY(modName);
     RTTI_PROPERTY(nexusId);
     RTTI_PROPERTY(changedBy);
+    RTTI_PROPERTY(copiedBy);
+    RTTI_PROPERTY(copiedById);
 });
 
 RTTI_DEFINE_CLASS(ModOrigins::Api::Facade, "ModOrigins", {

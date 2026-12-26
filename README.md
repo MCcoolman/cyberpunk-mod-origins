@@ -2,13 +2,14 @@
 
 A Cyberpunk 2077 mod that shows which mod an item, vehicle, quest or place comes from.
 
-**Status: early development.** Version 0.2 shows the origin of items and vehicles. Quests and places will follow.
+**Status: early development.** Version 0.3 shows the origin of items and vehicles. Quests and places will follow.
 
 ## What it shows
 
 - **Items:** The last line of the tooltip names the mod, in the inventory, at vendors and ripperdocs, when crafting and when looting.
 - **Vehicles:** The window for calling a vehicle names the mod of the selected vehicle.
 - **Changes:** If other mods change an item or vehicle, they are listed too. This also covers content of the base game.
+- **Copies:** Some store mods sell copies of existing items. The tooltip then names the original and the mod that made the copy, for example "Base game, copy from IconicShops (Nexus 7215)".
 
 Texts are in English and German.
 
@@ -31,13 +32,15 @@ Each result says how reliable it is:
 | `Probable` | Found by name in the scripts of the mod |
 | `Unknown` | Added by a mod, but it can't be told which one |
 
-Other mods that change the same record are listed separately.
+Other mods that change the same record are listed separately. This covers tweak files, and scripts that call `SetFlat` with the full name of the record.
+
+A record counts as a copy if it is based on another record and only sets properties like price, quality or stats. If several mods define the same record, the first one wins, but a mod that gives it a name, a look or a function wins over a bare copy.
 
 ## For modders
 
 ```swift
 let info = ModOrigins.Find(ItemID.GetTDBID(itemID));
-// info.status, info.modName, info.nexusId, info.changedBy
+// info.status, info.modName, info.nexusId, info.changedBy, info.copiedBy, info.copiedById
 ```
 
 ## Requirements

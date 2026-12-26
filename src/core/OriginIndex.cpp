@@ -96,6 +96,8 @@ bool OriginIndex::Build(const Options& options, const Log& log)
     m_stats.mods = m_mods.Count();
     m_stats.recordsFromTweaks = m_created.size();
     m_stats.scriptNames = m_scriptNames.size();
+    m_stats.copies = static_cast<std::size_t>(
+        std::ranges::count_if(m_copies, [this](const auto& copy) { return Find(copy.first).copiedBy != nullptr; }));
     m_stats.milliseconds =
         std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
     return true;
@@ -127,7 +129,10 @@ void OriginIndex::ScanTweaks(const std::filesystem::path& gameDir, const Log& lo
 
             if (m_vanilla.Contains(id))
             {
-                AddChange(id, mod);
+                if (!entry.isEmpty)
+                {
+                    AddChange(entry.name, mod);
+                }
                 continue;
             }
 
@@ -140,6 +145,14 @@ void OriginIndex::ScanTweaks(const std::filesystem::path& gameDir, const Log& lo
                 if (known == m_created.end() || baseIsKnown)
                 {
                     m_created[id] = mod;
+                    if (entry.isMinor && !entry.hasType && !entry.base.empty())
+                    {
+                        m_copies[id] = MakeRecordId(entry.base);
+                    }
+                    else
+                    {
+                        m_copies.erase(id);
+                    }
                 }
                 baseIsKnown ? tentative.erase(id) : tentative.insert(id).second;
                 continue;
@@ -151,14 +164,34 @@ void OriginIndex::ScanTweaks(const std::filesystem::path& gameDir, const Log& lo
                 {
                     ++m_stats.recordsWithSeveralMods;
                 }
-                AddChange(id, mod);
+                // Store mods define bare placeholders, in case the mod that the item comes from isn't installed.
+                // That mod is the origin, no matter which file is read first.
+                if (known->second != mod && defines && !entry.isMinor && m_copies.erase(id) != 0)
+                {
+                    known->second = mod;
+                    continue;
+                }
+                if (entry.isEmpty)
+                {
+                    continue;
+                }
+                if (!entry.isMinor)
+                {
+                    m_copies.erase(id);
+                }
+                AddChange(entry.name, mod);
                 continue;
             }
 
             // A single property: Items.X.quality
             if (const auto dot = entry.name.rfind('.'); dot != std::string::npos)
             {
-                AddChange(MakeRecordId(std::string_view(entry.name).substr(0, dot)), mod);
+                const auto record = std::string_view(entry.name).substr(0, dot);
+                if (!entry.isMinor)
+                {
+                    m_copies.erase(MakeRecordId(record));
+                }
+                AddChange(record, mod);
             }
         }
     }
@@ -168,6 +201,7 @@ void OriginIndex::ScanScripts(const std::filesystem::path& gameDir)
 {
     std::vector<ScriptFile> files;
     std::unordered_set<ModIndex> creators;
+    std::unordered_set<RecordId> changed;
 
     for (const auto& root : ScriptRoots)
     {
@@ -189,13 +223,28 @@ void OriginIndex::ScanScripts(const std::filesystem::path& gameDir)
             files.push_back({it->path(), mod, root.isLua});
             ++m_stats.scriptFiles;
 
-            if (!creators.contains(mod))
+            const auto text = ReadTextFile(it->path());
+            if (!text)
             {
-                if (const auto text = ReadTextFile(it->path()); text && CreatesRecords(*text))
-                {
-                    creators.insert(mod);
-                }
+                continue;
             }
+            if (CreatesRecords(*text))
+            {
+                creators.insert(mod);
+            }
+            ForEachChangedRecord(*text, root.isLua, [&](std::string_view record, std::string_view property) {
+                const auto id = MakeRecordId(record);
+                if (!Exists(id))
+                {
+                    return;
+                }
+                if (!IsMinorProperty(property))
+                {
+                    m_copies.erase(id);
+                }
+                AddChange(record, mod);
+                changed.insert(id);
+            });
         }
     }
 
@@ -221,6 +270,7 @@ void OriginIndex::ScanScripts(const std::filesystem::path& gameDir)
     }
 
     m_stats.scriptMods = creators.size();
+    m_stats.changedByScripts = changed.size();
 }
 
 bool OriginIndex::Exists(RecordId id) const
@@ -234,6 +284,15 @@ void OriginIndex::AddChange(RecordId id, ModIndex mod)
     if (std::ranges::find(mods, mod) == mods.end())
     {
         mods.push_back(mod);
+    }
+}
+
+/// Also counts as a change to the record that an inline record belongs to
+void OriginIndex::AddChange(std::string_view record, ModIndex mod)
+{
+    for (; !record.empty(); record = InlineOwner(record))
+    {
+        AddChange(MakeRecordId(record), mod);
     }
 }
 
@@ -273,6 +332,38 @@ Result OriginIndex::Make(Origin origin, ModIndex mod, RecordId id) const
     return result;
 }
 
+Result OriginIndex::MakeCreated(RecordId id, ModIndex mod) const
+{
+    auto result = Make(Origin::Certain, mod, id);
+
+    auto original = id;
+    for (int depth = 0; depth < 16; ++depth)
+    {
+        const auto it = m_copies.find(original);
+        if (it == m_copies.end())
+        {
+            break;
+        }
+        original = it->second;
+    }
+
+    if (original != id)
+    {
+        if (m_vanilla.Contains(original))
+        {
+            result.copiedBy = result.mod;
+            result.origin = Origin::Vanilla;
+            result.mod = nullptr;
+        }
+        else if (const auto it = m_created.find(original); it != m_created.end() && it->second != mod)
+        {
+            result.copiedBy = result.mod;
+            result.mod = &m_mods.Get(it->second);
+        }
+    }
+    return result;
+}
+
 Result OriginIndex::Find(RecordId id) const
 {
     if (m_vanilla.Contains(id))
@@ -281,7 +372,7 @@ Result OriginIndex::Find(RecordId id) const
     }
     if (const auto it = m_created.find(id); it != m_created.end())
     {
-        return Make(Origin::Certain, it->second, id);
+        return MakeCreated(id, it->second);
     }
     if (ModIndex mod; FindScriptMod(id, mod))
     {
@@ -302,7 +393,7 @@ Result OriginIndex::Find(std::string_view name) const
     {
         auto result = Find(owner);
         // A mod must have added the inline record, so a vanilla owner doesn't tell us anything.
-        return result.origin == Origin::Vanilla ? Make(Origin::Unknown, Ambiguous, id) : result;
+        return result.origin == Origin::Vanilla && !result.copiedBy ? Make(Origin::Unknown, Ambiguous, id) : result;
     }
 
     // Variants that scripts derive from another record: Items.X_Recipe -> Items.X.

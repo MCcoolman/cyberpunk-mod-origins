@@ -39,6 +39,8 @@ int main(int argc, char** argv)
     {
         std::ifstream dump(argv[3]);
         std::ofstream unknown(argc > 4 ? argv[4] : "/dev/null");
+        std::size_t copies = 0;
+        std::size_t changed = 0;
         std::array<std::size_t, 4> byId{};
         std::array<std::size_t, 4> byName{};
         std::map<std::string, std::size_t> perMod;
@@ -57,16 +59,25 @@ int main(int argc, char** argv)
             std::getline(columns, name);
             const auto id = ComposeRecordId(static_cast<std::uint32_t>(std::stoll(hash)),
                                             static_cast<std::uint8_t>(std::stoi(length)));
-            ++byId[static_cast<int>(index.Find(id).origin)];
+            const auto known = index.Find(id);
+            ++(known.copiedBy ? copies : byId[static_cast<int>(known.origin)]);
+            changed += known.changedBy.empty() ? 0 : 1;
             const auto result = index.Find(name);
             ++byName[static_cast<int>(result.origin)];
-            unknown << name << '\t' << static_cast<int>(result.origin) << '\t' << (result.mod ? result.mod->source : "") << '\n';
+            unknown << name << '\t' << static_cast<int>(result.origin) << '\t' << (result.mod ? result.mod->name : "") << '\t'
+                    << (result.copiedBy ? result.copiedBy->name : "") << '\t';
+            for (const auto* mod : result.changedBy)
+            {
+                unknown << mod->name << ';';
+            }
+            unknown << '\n';
             if (result.mod)
             {
                 ++perMod[result.mod->name];
             }
         }
-        std::printf("by ID:   unknown %zu, vanilla %zu, certain %zu, probable %zu\n", byId[0], byId[1], byId[2], byId[3]);
+        std::printf("by ID:   unknown %zu, vanilla %zu, certain %zu, probable %zu, copies %zu, changed %zu\n", byId[0], byId[1],
+                    byId[2], byId[3], copies, changed);
         std::printf("by name: unknown %zu, vanilla %zu, certain %zu, probable %zu, mods %zu\n", byName[0], byName[1],
                     byName[2], byName[3], perMod.size());
     }
