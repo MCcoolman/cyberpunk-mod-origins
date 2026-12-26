@@ -2,7 +2,7 @@
 
 A Cyberpunk 2077 mod that shows which mod an item, vehicle, quest or place comes from.
 
-**Status: early development.** Version 0.3 shows the origin of items and vehicles. Quests and places will follow.
+Version 1.0 shows the origin of items and vehicles. Quests and places are planned.
 
 ## What it shows
 

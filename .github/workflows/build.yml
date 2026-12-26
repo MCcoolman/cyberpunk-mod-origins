@@ -35,7 +35,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release download v0.5.7.2 --repo ModOrganizer2/usvfs --dir usvfs
-          Get-ChildItem usvfs | Get-FileHash | Format-Table Hash, Path -Wrap
+          $hash = (Get-FileHash usvfs/usvfs_v0.5.7.2.7z).Hash
+          if ($hash -ne 'C6252EED78EE1C307733A4412CB68522CFFC48107BE4795C4E38B2B8D7C76D01') { throw "Unexpected file: $hash" }
           Get-ChildItem usvfs -File | ForEach-Object { 7z x $_.FullName "-ousvfs/$($_.BaseName)" -y | Out-Null }
           $dll = Get-ChildItem usvfs -Recurse -Filter usvfs_x64.dll | Select-Object -First 1
           Write-Host "Using $($dll.FullName)"
