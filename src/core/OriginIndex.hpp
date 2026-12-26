@@ -1,0 +1,87 @@
+#pragma once
+
+#include "ModRegistry.hpp"
+#include "RecordId.hpp"
+#include "VanillaDatabase.hpp"
+
+#include <filesystem>
+#include <functional>
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
+
+namespace ModOrigins
+{
+enum class Origin : std::uint8_t
+{
+    Unknown = 0,  // Added by a mod, but we cannot tell which one
+    Vanilla = 1,  // Part of the base game
+    Certain = 2,  // Defined in a tweak file of the mod
+    Probable = 3, // Found by name in the scripts of the mod
+};
+
+struct Result
+{
+    Origin origin{Origin::Unknown};
+    const Mod* mod{nullptr};           // Set for Certain and Probable
+    std::vector<const Mod*> changedBy; // Other mods with tweaks for the same record
+};
+
+struct Options
+{
+    std::filesystem::path gameDir;
+    std::vector<std::filesystem::path> nameFiles;
+};
+
+struct Statistics
+{
+    std::size_t vanillaRecords{0};
+    std::size_t deployedFiles{0};
+    std::size_t mods{0};
+    std::size_t tweakFiles{0};
+    std::size_t brokenTweakFiles{0};
+    std::size_t recordsFromTweaks{0};
+    std::size_t recordsWithSeveralMods{0};
+    std::size_t scriptFiles{0};
+    std::size_t scriptMods{0};
+    std::size_t scriptNames{0};
+    double milliseconds{0};
+};
+
+/// Answers "which mod does this record come from?". Build once, then read from any thread.
+class OriginIndex
+{
+public:
+    using Log = std::function<void(const std::string&)>;
+
+    bool Build(const Options& options, const Log& log);
+
+    /// Lookup by ID alone.
+    Result Find(RecordId id) const;
+
+    /// Lookup by full record name. Also handles names that are derived from other records.
+    Result Find(std::string_view name) const;
+
+    const Statistics& Stats() const { return m_stats; }
+
+private:
+    static constexpr ModIndex Ambiguous = ~ModIndex{0};
+
+    void ScanTweaks(const std::filesystem::path& gameDir, const Log& log);
+    void ScanScripts(const std::filesystem::path& gameDir);
+    bool Exists(RecordId id) const;
+    void AddChange(RecordId id, ModIndex mod);
+    void AddScriptName(RecordId id, ModIndex mod);
+    bool FindScriptMod(RecordId id, ModIndex& mod) const;
+    Result Make(Origin origin, ModIndex mod, RecordId id) const;
+
+    ModRegistry m_mods;
+    VanillaDatabase m_vanilla;
+    std::unordered_map<RecordId, ModIndex> m_created;
+    std::unordered_map<RecordId, std::vector<ModIndex>> m_changed;
+    std::unordered_map<RecordId, ModIndex> m_scriptNames;
+    Statistics m_stats;
+};
+}
