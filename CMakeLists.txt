@@ -60,6 +60,12 @@ endif()
 if(WIN32)
   add_subdirectory(src/plugin)
 
+  if(MODORIGINS_TESTS)
+    add_library(mock-red4ext SHARED tests/mock_red4ext.cpp)
+    set_target_properties(mock-red4ext PROPERTIES PREFIX "" OUTPUT_NAME RED4ext RUNTIME_OUTPUT_DIRECTORY $<1:${CMAKE_BINARY_DIR}/mock>)
+    target_compile_definitions(mock-red4ext PRIVATE _CRT_SECURE_NO_WARNINGS)
+  endif()
+
   # cmake --install <build> --prefix <folder> creates the layout for Vortex, MO2 and the game folder
   set(PLUGIN_DIR red4ext/plugins/ModOrigins)
   install(TARGETS ModOrigins RUNTIME DESTINATION ${PLUGIN_DIR} COMPONENT mod)

@@ -28,10 +28,12 @@ jobs:
       - run: cmake --build build --config Release --parallel
       - run: ctest --test-dir build -C Release --output-on-failure
       - run: cmake --install build --config Release --component mod --prefix package
-      - run: ./tests/smoke.ps1 -Package package
+      - run: ./tests/smoke.ps1 -Package package -Mock build/mock/RED4ext.dll
         shell: pwsh
-      - run: ./tests/smoke.ps1 -Package package
+        timeout-minutes: 2
+      - run: ./tests/smoke.ps1 -Package package -Mock build/mock/RED4ext.dll
         shell: powershell
+        timeout-minutes: 2
       # The downloaded zip can be installed with Vortex as it is.
       - uses: actions/upload-artifact@v7
         with:

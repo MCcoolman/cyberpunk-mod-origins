@@ -1,5 +1,5 @@
 # Loads the packaged plugin outside of the game and calls the functions RED4ext needs to accept it.
-param([Parameter(Mandatory)][string]$Package)
+param([Parameter(Mandatory)][string]$Package, [Parameter(Mandatory)][string]$Mock)
 
 $ErrorActionPreference = 'Stop'
 $dir = Join-Path (Resolve-Path $Package) 'red4ext/plugins/ModOrigins'
@@ -21,6 +21,10 @@ public static class Native {
     public delegate void QueryFn(IntPtr info);
 }
 "@
+
+$log = Join-Path ([IO.Path]::GetTempPath()) "red4ext-$PID.log"
+[Environment]::SetEnvironmentVariable('MOCK_RED4EXT_LOG', $log)
+if ([Native]::LoadLibraryW((Resolve-Path $Mock).Path) -eq [IntPtr]::Zero) { throw "The stand-in for RED4ext can't be loaded" }
 
 $dll = Join-Path $dir 'ModOrigins.dll'
 $module = [Native]::LoadLibraryW($dll)
@@ -44,3 +48,4 @@ $pluginName = [Runtime.InteropServices.Marshal]::PtrToStringUni([Runtime.Interop
 if ($pluginName -ne 'ModOrigins') { throw "Unexpected plugin name: $pluginName" }
 
 "Loaded $pluginName, API version $($supports.Invoke()), $((Get-Item $dll).Length) bytes, SHA256 $((Get-FileHash $dll).Hash)"
+"Addresses requested while loading: $(if (Test-Path $log) { (Get-Content $log) -join ', ' } else { 'none' })"
