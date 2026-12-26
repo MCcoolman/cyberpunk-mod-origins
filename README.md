@@ -4,6 +4,8 @@ A Cyberpunk 2077 mod that shows which mod an item, vehicle, quest or place comes
 
 **Status: early development.** Version 0.1 only builds the index and writes a report. Nothing is shown in the game yet.
 
+**Download:** The mod will be released on Nexus Mods. This repository only holds the source code and the test builds.
+
 ## How it works
 
 A RED4ext plugin builds an index in the background while the game starts:
