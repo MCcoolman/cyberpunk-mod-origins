@@ -1,6 +1,8 @@
-# Mod Origins
+# Where Is This From?
 
 A Cyberpunk 2077 mod that shows which mod an item, vehicle, quest or place comes from.
+
+In the code and on disk the mod is called `ModOrigins`.
 
 Version 1.0 shows the origin of items and vehicles. Quests and places are planned.
 

@@ -3,35 +3,35 @@
 
 public class ModOriginsSettings extends ScriptableSystem {
 
-  @runtimeProperty("ModSettings.mod", "Mod Origins")
+  @runtimeProperty("ModSettings.mod", "Where Is This From?")
   @runtimeProperty("ModSettings.category", "Show origin for")
   @runtimeProperty("ModSettings.category.order", "1")
   @runtimeProperty("ModSettings.displayName", "Items")
   @runtimeProperty("ModSettings.description", "Show the mod in the tooltips of weapons, clothing, cyberware, quickhacks and other items.")
   public let showItems: Bool = true;
 
-  @runtimeProperty("ModSettings.mod", "Mod Origins")
+  @runtimeProperty("ModSettings.mod", "Where Is This From?")
   @runtimeProperty("ModSettings.category", "Show origin for")
   @runtimeProperty("ModSettings.category.order", "1")
   @runtimeProperty("ModSettings.displayName", "Vehicles")
   @runtimeProperty("ModSettings.description", "Show the mod of the selected vehicle when you call a vehicle.")
   public let showVehicles: Bool = true;
 
-  @runtimeProperty("ModSettings.mod", "Mod Origins")
+  @runtimeProperty("ModSettings.mod", "Where Is This From?")
   @runtimeProperty("ModSettings.category", "Show origin for")
   @runtimeProperty("ModSettings.category.order", "1")
   @runtimeProperty("ModSettings.displayName", "Base game content")
   @runtimeProperty("ModSettings.description", "Also label items and vehicles that belong to the base game or Phantom Liberty.")
   public let showVanilla: Bool = false;
 
-  @runtimeProperty("ModSettings.mod", "Mod Origins")
+  @runtimeProperty("ModSettings.mod", "Where Is This From?")
   @runtimeProperty("ModSettings.category", "Details")
   @runtimeProperty("ModSettings.category.order", "2")
   @runtimeProperty("ModSettings.displayName", "Nexus Mods ID")
   @runtimeProperty("ModSettings.description", "Show the number of the mod page on Nexus Mods.")
   public let showNexusId: Bool = true;
 
-  @runtimeProperty("ModSettings.mod", "Mod Origins")
+  @runtimeProperty("ModSettings.mod", "Where Is This From?")
   @runtimeProperty("ModSettings.category", "Details")
   @runtimeProperty("ModSettings.category.order", "2")
   @runtimeProperty("ModSettings.displayName", "Changes by other mods")
